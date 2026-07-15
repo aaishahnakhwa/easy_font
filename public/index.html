@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Square Typography Suite</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --text-color: #ffffff;
+            --accent-color: #4caf50;
+            --delete-color: #f44336;
+            --drop-border: #444;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .controls {
+            background-color: var(--panel-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .row-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .font-selection-wrapper {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        select, textarea, input[type="color"] {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        input[type="text"]:focus, select:focus, textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="color"] {
+            padding: 2px;
+            width: 50px;
+            height: 38px;
+            cursor: pointer;
+            border: 1px solid #444;
+        }
+
+        .btn-delete {
+            background-color: transparent;
+            border: 1px solid var(--delete-color);
+            color: var(--delete-color);
+            border-radius: 6px;
+            padding: 0 12px;
+            cursor: pointer;
+            font-weight: bold;
+            display: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--delete-color);
+            color: #fff;
+        }
+
+        label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--drop-border);
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+            background-color: #1a1a1a;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--accent-color);
+            background-color: rgba(76, 175, 80, 0.1);
+            color: #fff;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--accent-color);
+        }
+
+        /* The Square Canvas Container */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            aspect-ratio: 1 / 1; 
+            background-color: #000000; /* Pitch Black */
+            border: 2px solid #333;
+            border-radius: 4px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .text-output {
+            color: #ffffff;
+            text-align: center; /* Middle horizontal alignment */
+            padding: 30px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 100%;
+            max-height: 100%;
+            box-sizing: border-box;
+            line-height: 1.4;
+            font-family: 'Arial Narrow', sans-serif;
+            font-size: 28px;
+            white-space: pre-wrap; /* Allows multi-line paragraph breaks */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="textInput">Your Text (Supports Multi-line)</label>
+            <textarea id="textInput" placeholder="Type your text here...">CREATIVE
+TYPOGRAPHY
+STUDIO</textarea>
+        </div>
+
+        <div class="row-group">
+            <div class="control-group">
+                <label for="colorModeSelect">Color Palette Mode</label>
+                <select id="colorModeSelect">
+                    <option value="solid">Solid Color</option>
+                    <option value="multi">Multi-Color Letters</option>
+                </select>
+            </div>
+
+            <div class="control-group" id="solidColorWrapper">
+                <label for="textColorPicker">Text Color</label>
+                <div class="color-picker-wrapper">
+                    <input type="color" id="textColorPicker" value="#ffffff">
+                </div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label for="fontSelect">Font Family</label>
+            <div class="font-selection-wrapper">
+                <select id="fontSelect">
+                    <option value="'Arial Narrow', Arial, sans-serif" data-custom="false">Arial Narrow</option>
+                    <option value="-apple-system, BlinkMacSystemFont, 'San Francisco', sans-serif" data-custom="false">San Francisco</option>
+                </select>
+                <button class="btn-delete" id="deleteFontBtn" title="Delete this font">✕ Delete</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>Or Import Custom Font File</label>
+            <div class="drop-zone" id="dropZone">
+                Drag & Drop font (.ttf, .otf, .woff) or <strong>Click to Browse</strong>
+                <input type="file" id="fileInput" accept=".ttf,.otf,.woff,.woff2">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label for="sizeSlider">Text Size (<span id="sizeVal">28</span>px)</label>
+            <div class="slider-container">
+                <input type="range" id="sizeSlider" min="12" max="100" value="28">
+            </div>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <div class="text-output" id="textOutput"></div>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('textInput');
+        const colorModeSelect = document.getElementById('colorModeSelect');
+        const solidColorWrapper = document.getElementById('solidColorWrapper');
+        const textColorPicker = document.getElementById('textColorPicker');
+        const fontSelect = document.getElementById('fontSelect');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeVal = document.getElementById('sizeVal');
+        const textOutput = document.getElementById('textOutput');
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const deleteFontBtn = document.getElementById('deleteFontBtn');
+
+        let customFontCount = 0;
+        const loadedFontsMap = {}; 
+
+        // High-contrast neon color bank for the random multi-color lettering mode
+        const neonColors = ['#ff0055', '#00ffcc', '#ffcc00', '#00ff66', '#ff00ff', '#00bfff', '#ff5722', '#e91e63', '#ccff00', '#ffffff'];
+
+        // Core Render Engine
+        function renderText() {
+            const text = textInput.value || " ";
+            const mode = colorModeSelect.value;
+            const solidColor = textColorPicker.value;
+
+            // Clear box content
+            textOutput.innerHTML = "";
+
+            if (mode === 'solid') {
+                solidColorWrapper.style.opacity = "1";
+                solidColorWrapper.style.pointerEvents = "auto";
+                textOutput.style.color = solidColor;
+                textOutput.textContent = text;
+            } else {
+                // Multi-color lettering engine splits text into separate styled spans
+                solidColorWrapper.style.opacity = "0.3";
+                solidColorWrapper.style.pointerEvents = "none";
+                
+                // Track random selection to avoid picking the exact same color twice in a row
+                let lastColorIndex = -1;
+
+                for (let char of text) {
+                    if (char === '\n') {
+                        textOutput.appendChild(document.createElement('br'));
+                    } else {
+                        const span = document.createElement('span');
+                        span.textContent = char;
+                        
+                        if (char.trim() !== "") {
+                            let randIndex;
+                            do {
+                                randIndex = Math.floor(Math.random() * neonColors.length);
+                            } while (randIndex === lastColorIndex);
+                            
+                            lastColorIndex = randIndex;
+                            span.style.color = neonColors[randIndex];
+                        }
+                        textOutput.appendChild(span);
+                    }
+                }
+            }
+        }
+
+        // Event Hookups
+        textInput.addEventListener('input', renderText);
+        colorModeSelect.addEventListener('change', renderText);
+        textColorPicker.addEventListener('input', renderText);
+
+        function checkFontOrigin() {
+            const selectedOption = fontSelect.options[fontSelect.selectedIndex];
+            if (selectedOption && selectedOption.getAttribute('data-custom') === 'true') {
+                deleteFontBtn.style.display = 'block';
+            } else {
+                deleteFontBtn.style.display = 'none';
+            }
+        }
+
+        fontSelect.addEventListener('change', (e) => {
+            textOutput.style.fontFamily = e.target.value;
+            checkFontOrigin();
+        });
+
+        deleteFontBtn.addEventListener('click', () => {
+            const selectedOption = fontSelect.options[fontSelect.selectedIndex];
+            const fontName = selectedOption.value;
+
+            if (loadedFontsMap[fontName]) {
+                document.fonts.delete(loadedFontsMap[fontName]);
+                delete loadedFontsMap[fontName];
+            }
+
+            selectedOption.remove();
+            fontSelect.selectedIndex = 0;
+            textOutput.style.fontFamily = fontSelect.value;
+            checkFontOrigin();
+            dropZone.innerHTML = `Drag & Drop font (.ttf, .otf, .woff) or <strong>Click to Browse</strong>`;
+        });
+
+        sizeSlider.addEventListener('input', (e) => {
+            const size = e.target.value;
+            textOutput.style.fontSize = size + 'px';
+            sizeVal.textContent = size;
+        });
+
+        // Drag & Drop
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        ['dragleave', 'dragend'].forEach(type => dropZone.addEventListener(type, () => dropZone.classList.remove('drag-over')));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) handleFontFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFontFile(e.target.files[0]);
+        });
+
+        function handleFontFile(file) {
+            const reader = new FileReader();
+            customFontCount++;
+            const fontName = `CustomFont_${customFontCount}`;
+
+            reader.onload = function(e) {
+                const buffer = e.target.result;
+                const fontFace = new FontFace(fontName, buffer);
+                
+                fontFace.load().then((loadedFace) => {
+                    document.fonts.add(loadedFace);
+                    loadedFontsMap[fontName] = loadedFace;
+                    
+                    const option = document.createElement('option');
+                    option.value = fontName;
+                    option.textContent = `Uploaded: ${file.name}`;
+                    option.setAttribute('data-custom', 'true');
+                    fontSelect.appendChild(option);
+                    
+                    fontSelect.value = fontName;
+                    textOutput.style.fontFamily = fontName;
+                    checkFontOrigin();
+                    
+                    dropZone.innerHTML = `Active: <strong>${file.name}</strong>`;
+                }).catch((err) => {
+                    alert("Invalid font file template loaded.");
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Initial Boot Render
+        renderText();
+    </script>
+</body>
+</html>
