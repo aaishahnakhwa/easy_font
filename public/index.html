@@ -166,6 +166,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            margin-bottom: 25px;
+            transition: background-color 0.2s ease;
         }
 
         .text-output {
@@ -182,9 +184,45 @@
             font-size: 28px;
             white-space: pre-wrap; /* Allows multi-line paragraph breaks */
         }
+
+        .btn-download {
+            background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.35);
+            transition: all 0.25s ease;
+            margin-top: 5px;
+        }
+
+        .btn-download:hover {
+            background: linear-gradient(135deg, #43a047 0%, #1b5e20 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.5);
+        }
+
+        .btn-download:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+        }
     </style>
 </head>
 <body>
+
+    <!-- The Blank Square displaying text at top -->
+    <div class="canvas-container" id="canvasContainer">
+        <div class="text-output" id="textOutput"></div>
+    </div>
 
     <div class="controls">
         <div class="control-group">
@@ -196,11 +234,10 @@ STUDIO</textarea>
 
         <div class="row-group">
             <div class="control-group">
-                <label for="colorModeSelect">Color Palette Mode</label>
-                <select id="colorModeSelect">
-                    <option value="solid">Solid Color</option>
-                    <option value="multi">Multi-Color Letters</option>
-                </select>
+                <label for="squareColorPicker">Square Color</label>
+                <div class="color-picker-wrapper">
+                    <input type="color" id="squareColorPicker" value="#000000">
+                </div>
             </div>
 
             <div class="control-group" id="solidColorWrapper">
@@ -211,14 +248,24 @@ STUDIO</textarea>
             </div>
         </div>
 
-        <div class="control-group">
-            <label for="fontSelect">Font Family</label>
-            <div class="font-selection-wrapper">
-                <select id="fontSelect">
-                    <option value="'Arial Narrow', Arial, sans-serif" data-custom="false">Arial Narrow</option>
-                    <option value="-apple-system, BlinkMacSystemFont, 'San Francisco', sans-serif" data-custom="false">San Francisco</option>
+        <div class="row-group">
+            <div class="control-group">
+                <label for="colorModeSelect">Color Palette Mode</label>
+                <select id="colorModeSelect">
+                    <option value="solid">Solid Color</option>
+                    <option value="multi">Multi-Color Letters</option>
                 </select>
-                <button class="btn-delete" id="deleteFontBtn" title="Delete this font">✕ Delete</button>
+            </div>
+
+            <div class="control-group">
+                <label for="fontSelect">Font Family</label>
+                <div class="font-selection-wrapper">
+                    <select id="fontSelect">
+                        <option value="'Arial Narrow', Arial, sans-serif" data-custom="false">Arial Narrow</option>
+                        <option value="-apple-system, BlinkMacSystemFont, 'San Francisco', sans-serif" data-custom="false">San Francisco</option>
+                    </select>
+                    <button class="btn-delete" id="deleteFontBtn" title="Delete this font">✕ Delete</button>
+                </div>
             </div>
         </div>
 
@@ -236,14 +283,23 @@ STUDIO</textarea>
                 <input type="range" id="sizeSlider" min="12" max="100" value="28">
             </div>
         </div>
-    </div>
 
-    <div class="canvas-container">
-        <div class="text-output" id="textOutput"></div>
+        <div class="control-group">
+            <button class="btn-download" id="downloadBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Save Image to Photos
+            </button>
+        </div>
     </div>
 
     <script>
         const textInput = document.getElementById('textInput');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const squareColorPicker = document.getElementById('squareColorPicker');
         const colorModeSelect = document.getElementById('colorModeSelect');
         const solidColorWrapper = document.getElementById('solidColorWrapper');
         const textColorPicker = document.getElementById('textColorPicker');
@@ -266,6 +322,8 @@ STUDIO</textarea>
             const text = textInput.value || " ";
             const mode = colorModeSelect.value;
             const solidColor = textColorPicker.value;
+
+            canvasContainer.style.backgroundColor = squareColorPicker.value;
 
             // Clear box content
             textOutput.innerHTML = "";
@@ -307,6 +365,9 @@ STUDIO</textarea>
 
         // Event Hookups
         textInput.addEventListener('input', renderText);
+        squareColorPicker.addEventListener('input', (e) => {
+            canvasContainer.style.backgroundColor = e.target.value;
+        });
         colorModeSelect.addEventListener('change', renderText);
         textColorPicker.addEventListener('input', renderText);
 
@@ -389,6 +450,175 @@ STUDIO</textarea>
             };
             reader.readAsArrayBuffer(file);
         }
+
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        function getExportLines(ctx, maxWidth) {
+            const rawLines = [];
+            let currentLine = [];
+
+            const nodes = Array.from(textOutput.childNodes);
+            const defaultColor = textColorPicker.value;
+
+            if (nodes.length === 0 && textOutput.textContent) {
+                const chars = textOutput.textContent.split('');
+                chars.forEach(c => {
+                    if (c === '\n') {
+                        rawLines.push(currentLine);
+                        currentLine = [];
+                    } else {
+                        currentLine.push({ char: c, color: defaultColor });
+                    }
+                });
+                rawLines.push(currentLine);
+            } else {
+                nodes.forEach(node => {
+                    if (node.nodeName === 'BR') {
+                        rawLines.push(currentLine);
+                        currentLine = [];
+                    } else if (node.nodeName === 'SPAN') {
+                        const color = node.style.color || defaultColor;
+                        const text = node.textContent;
+                        for (let c of text) {
+                            currentLine.push({ char: c, color: color });
+                        }
+                    } else if (node.nodeType === Node.TEXT_NODE) {
+                        const chars = node.textContent.split('');
+                        chars.forEach(c => {
+                            if (c === '\n') {
+                                rawLines.push(currentLine);
+                                currentLine = [];
+                            } else {
+                                currentLine.push({ char: c, color: defaultColor });
+                            }
+                        });
+                    }
+                });
+                rawLines.push(currentLine);
+            }
+
+            const finalLines = [];
+            rawLines.forEach(lineItems => {
+                if (lineItems.length === 0) {
+                    finalLines.push([]);
+                    return;
+                }
+
+                let lineWidth = 0;
+                lineItems.forEach(item => {
+                    lineWidth += ctx.measureText(item.char).width;
+                });
+
+                if (lineWidth <= maxWidth) {
+                    finalLines.push(lineItems);
+                } else {
+                    let subLine = [];
+                    let currentWord = [];
+                    
+                    lineItems.forEach(item => {
+                        if (item.char === ' ') {
+                            let testLen = 0;
+                            [...subLine, ...currentWord, item].forEach(it => {
+                                testLen += ctx.measureText(it.char).width;
+                            });
+
+                            if (testLen > maxWidth && subLine.length > 0) {
+                                finalLines.push(subLine);
+                                subLine = [...currentWord, item];
+                            } else {
+                                subLine = [...subLine, ...currentWord, item];
+                            }
+                            currentWord = [];
+                        } else {
+                            currentWord.push(item);
+                        }
+                    });
+
+                    if (currentWord.length > 0) {
+                        let testLen = 0;
+                        [...subLine, ...currentWord].forEach(it => {
+                            testLen += ctx.measureText(it.char).width;
+                        });
+                        if (testLen > maxWidth && subLine.length > 0) {
+                            finalLines.push(subLine);
+                            finalLines.push(currentWord);
+                        } else {
+                            finalLines.push([...subLine, ...currentWord]);
+                        }
+                    } else if (subLine.length > 0) {
+                        finalLines.push(subLine);
+                    }
+                }
+            });
+
+            return finalLines;
+        }
+
+        function downloadSquareImage() {
+            const exportCanvas = document.createElement('canvas');
+            const width = 1080;
+            const height = 1080;
+            exportCanvas.width = width;
+            exportCanvas.height = height;
+
+            const ctx = exportCanvas.getContext('2d');
+            if (!ctx) return;
+
+            // 1. Fill Square Background
+            const bgColor = squareColorPicker.value || '#000000';
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, width, height);
+
+            // 2. Set Font Properties
+            const displayWidth = canvasContainer.clientWidth || 450;
+            const scale = width / displayWidth;
+            
+            const baseFontSize = parseFloat(sizeSlider.value) || 28;
+            const scaledFontSize = baseFontSize * scale;
+            
+            const computedFont = window.getComputedStyle(textOutput).fontFamily;
+            ctx.font = `${scaledFontSize}px ${computedFont}`;
+            ctx.textBaseline = 'top';
+
+            const scaledPadding = 30 * scale;
+            const maxWidth = width - (scaledPadding * 2);
+
+            // 3. Get wrapped lines of character objects
+            const lines = getExportLines(ctx, maxWidth);
+
+            // 4. Calculate total block height for vertical centering
+            const lineHeight = scaledFontSize * 1.4;
+            const totalBlockHeight = lines.length * lineHeight;
+            const startY = (height - totalBlockHeight) / 2;
+
+            // 5. Draw text character by character
+            lines.forEach((line, lineIdx) => {
+                const lineY = startY + (lineIdx * lineHeight);
+                
+                let lineWidth = 0;
+                line.forEach(item => {
+                    lineWidth += ctx.measureText(item.char).width;
+                });
+
+                let currentX = (width - lineWidth) / 2;
+
+                line.forEach(item => {
+                    ctx.fillStyle = item.color;
+                    ctx.fillText(item.char, currentX, lineY);
+                    currentX += ctx.measureText(item.char).width;
+                });
+            });
+
+            // 6. Download PNG image directly to device photos/downloads
+            const link = document.createElement('a');
+            link.download = `square-typography-${Date.now()}.png`;
+            link.href = exportCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        downloadBtn.addEventListener('click', downloadSquareImage);
 
         // Initial Boot Render
         renderText();
